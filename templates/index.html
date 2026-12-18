@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="en">
+    <headf>
+        <meta charset="UTF-8"/>
+        <meta name="viewport" ccontent="width=device-width, initial-scale=1.0" />
+        <title> Health Insurance Premium Calculator</title>
+        <link rel="stylesheet" href="/static/style.css"/>
+    </head>
+    <body>
+        <div class="container" >
+            <header>
+                <h1>Health Insurance Premium</h1>
+                <p>Calculate base rates, underwriting risk loadings, and Health Prime Rider benefits</p>
+            </header>
+            
+            <div class="grid-layout">
+                <!--Form Section-->
+                <div class="card">
+                    <h2> Applicant & Policy Details</h2>
+                    <form action="/" method="post">
+                        <div class="form-grid">
+
+                            <div class="form-group">
+                                <label for="sum_inssured">Sum Insured (INR)</label>
+                                <select id="sum_inssured" name="sum_inssured" required>
+                                    {% for amt in [500000, 600000, 700000, 800000, 900000, 1000000, 1500000, 2000000] %}
+                                        <option value="{{ amt }}" {% if form_data.get('sum_inssured', 500000) == amt %}selected{% endif %}>
+                                            ₹{{ "{:,}".format(amt) }}
+                                        </option>
+                                    {% endfor %}
+                                </select>        
+                            </div>
+
+                            <div class="form-group">
+                                 <label for="eldest_member_age">Eldest Member Age (19–70)</label>
+                                 <input type="number" id="eldest_member_age" name="eldest_member_age" min="19" max="70" value="{{ form_data.get('eldest_member_age', 30) }}" required />
+                     
+                            </div>
+
+                            <div class="form-group">
+                                <label for="num_adults">Number of Adults</label> 
+                                <select id="num_adults" name="num_adults" required>
+                                    <option value="1" {% if form_data.get('num_adults', 1) == 1 %}selected{% endif %}>1 Adult</option>
+                                    <option value="2" {% if form_data.get('num_adults') == 2 %}selected{% endif %}>2 Adults</option>
+                                 </select>
+                            </div>
+
+                            <div class="form-group">
+                                <label for="num_children">Number of Children</label>
+                                <select id="num_children" name="num_children" required>
+                                    {% for c in [0, 1, 2, 3, 4] %} 
+                                        <option value="{{ c }}" {% if form_data.get('num_children', 0) == c %}selected{% endif %}>
+                                            {{ c }} {% if c == 1 %}Child{% else %}Children{% endif %}
+
+                                        </option>  
+                                    {% endfor %}
+                                </select>
+                            </div>
+
+                            <div class="form-group"> 
+                                <label for="weight">Weight (kg)</label> 
+                                <input type="number" id="weight" name="weight" step="0.1" min="20" max="250" value="{{ form_data.get('weight', 68) }}" required /> 
+                            </div>
+
+                            <div class="form-group">
+                                <label for="height">Height (meters, e.g. 1.75)</label>
+                                <input type="number" id="height" name="height" step="0.01" min="0.5" max="2.49" value="{{ form_data.get('height', 1.75) }}" required />
+                            </div>
+
+                            <div class="form-group">
+                                <label for="income_lpa">Annual Income (LPA)</label>
+                                <input type="number" id="income_lpa" name="income_lpa" step="0.1" min="0.5" value="{{ form_data.get('income_lpa', 8.0) }}" required />
+                            </div>
+
+                            <div class="form-group">
+                                <label for="city">City of Residence</label>
+                                <input type="text" id="city" name="city" placeholder="e.g. Bhubaneswar, Mumbai"  value="{{ form_data.get('city', 'Bhubaneswar') }}" required />
+                            </div>
+
+                            <div class="form-group">
+                                <label for="occupation">Occupation / Industry</label>
+                                <select id="occupation" name="occupation" required>
+                                    {% set selected_occ = form_data.get('occupation', '') %}
+                                    <option value=""{% if not selected_occ %}selected{% endif %} disabled>--Select--</option>
+                                    {% for occ in ["Construction", "Mining", "Oil and Gas", "Aviation", "Firefighting", "Military Combat", "Law Enforcement", "Emergency Medical Services", "Logging and Forestry", "Fishing and Hunting", "Manufacturing", "Transportation", "Healthcare", "Education", "Retail", "Hospitality", "Agriculture", "Telecommunications", "Utilities", "Public Administration", "Information Technology", "Finance and Banking", "Legal Services", "Consulting", "Research and Development", "Media and Entertainment", "Real Estate", "Marketing and Advertising", "Design and Creative Arts", "Non-Profit and Social Services" ] %}
+                                        <option value="{{occ}}" {% if selected_occ == occ %}selected{% endif %}>{{occ}}</option>
+                                    {% endfor %}   
+                                </select>
+
+                            </div>
+
+                            <div class="form-group">
+                                <div class="checkbox-row">
+                                    <input type="checkbox" id="smoker" name="smoker" {% if form_data.get('smoker') %}checked{% endif %} />  
+                                    <label for="smoker">Applicant is a Smoker / Uses Tobacco</label>
+                                </div>
+                            </div>
+
+                        </div>
+
+                        <button type="submit">Calculate Premium </button>
+                    </form>
+                </div>
+
+
+
+                <!-- Result Section -->
+                <div class="card">
+                    <h2>Premium Breakdown & Quote</h2>
+                    {% if error %}
+                        <div class="error-box">{{ error }}</div>
+                    {% endif %}
+
+                    {% if result %}
+                        <div class="total-banner">
+                            <span>Total Annual Premium (Incl. 18% GST)</span>
+                            <strong>₹{{ result.premium_breakdown.Total_premium }}</strong>
+                        </div>
+
+                        <div class="section-title">Plan Summary</div>
+                        <div class="detail-row"><span>Plan Code</span><strong>{{ result.Plan_summary.member_count }}</strong></div>
+                        <div class="detail-row"><span>Age Band</span><strong>{{ result.Plan_summary.age_group }}</strong></div>
+                        <div class="detail-row"><span>Sum Insured</span><strong>₹{{ result.Plan_summary.Sum_insured }}</strong></div>
+
+                        <div class="section-title">Cost Breakdown</div>
+                        <div class="detail-row"><span>Base Premium (Excl. GST)</span><span>₹{{ result.premium_breakdown.base_premium }}</span></div>
+                        <div class="detail-row"><span>Risk-Adjusted Net</span><span>₹{{ result.premium_breakdown.net_premium }}</span></div>
+                        <div class="detail-row"><span>GST (18%)</span><span>₹{{ result.premium_breakdown.gst }}</span></div>
+
+                        <div class="section-title">Risk & Affordability Profile</div>
+                        <div class="detail-row"><span>Calculated BMI</span><strong>{{ result.risk_profile.bmi }}</strong></div>
+                        <div class="detail-row"><span>Income Affordability</span><strong>{{ result.risk_profile.affordability_on_income }}</strong></div> 
+                    
+                        <div class="tags-wrap">
+                            {% if result.risk_profile.risk_factor_details %}  
+                                {% for name, pct in result.risk_profile.risk_factor_details.items() %}
+                                    <span class="badge {% if '-' in pct %}discount{% else %}positive{% endif %}">
+                                        {{ name }}: {{ pct }}
+                                    </span>
+                                {% endfor %}
+                            {% else %}   
+                                <span class="badge">Standard Risk (0%)</span>   
+                            {% endif %}
+                        </div>
+                        
+                        <div class="section-title">Health Prime Rider Benefits</div>
+                        <div class="detail-row"><span>Policy Type</span><strong>{{ result.rider_benefit.policy_type }}</strong></div>
+                        <div class="detail-row"><span>Doctor / Lab Cover</span><strong>₹{{ "{:,}".format(result.rider_benefit.investigations_and_doctor_cover) }}</strong></div>
+                        <div class="detail-row"><span>Health Checkup</span><strong>{{ result.rider_benefit.preventive_health_checkup }}</strong></div>
+                    {% else %}
+                       <div class="placeholder-box">
+                            Fill in the applicant details and click <strong>Calculate Premium</strong> to generate your quote.
+                       </div>
+                    {% endif %}   
+                </div>
+            </div>
+
+        </div>
+    </body>
+</html>
